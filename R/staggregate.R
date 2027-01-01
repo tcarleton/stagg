@@ -69,7 +69,7 @@ daily_aggregation <- function(data, overlay_weights, daily_agg, time_interval='1
 
   if(coord_alignment == "climate"){
     polygons_split <- (
-      max(weights_dt[,x]) > 360 - terra::xres(clim_stack) & # has cell next to 360
+      max(weights_dt[,x]) >= 360 - terra::xres(clim_stack) & # has cell next to 360
       min(weights_dt[,x]) < terra::xres(clim_stack) # has cell next to 0
     )
   }
