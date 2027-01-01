@@ -181,3 +181,35 @@ testthat::test_that(
                     c('year', 'month', 'day', 'poly_id', 'threshold_ninf_to_0', 'threshold_0_to_10', 'threshold_10_to_20', 'threshold_20_to_inf'))
   }
 )
+
+
+# Test that no cells are lost when a polygon crosses the prime meridian
+testthat::test_that(
+  "polygons crossing the prime meridian use all their cells in a 0 to 360 grid",
+  {
+    polygon <- sf::st_sf(
+      id = "a",
+      geometry = sf::st_as_sfc(sf::st_bbox(c(xmin = -1, ymin = 45, xmax = 1, ymax = 47),
+                                           crs = sf::st_crs(4326)))
+    )
+
+    # Cell centers at 0, 0.25, ... 359.75 (ERA5) and at 0.125, 0.375, ... 359.875
+    for(xmin in c(-0.125, 0)){
+
+      # Two days of hourly data, 10 degrees everywhere
+      clim <- terra::rast(xmin = xmin, xmax = xmin + 360, ymin = 40, ymax = 50,
+                          resolution = 0.25, nlyrs = 48, crs = "EPSG:4326", vals = 10)
+
+      weights <- overlay_weights(polygon, "id", grid = clim)
+      expect_true(all(weights$x %in% terra::xFromCol(clim)))
+
+      output <- staggregate_polynomial(clim, weights, daily_agg = "average",
+                                       time_agg = "month",
+                                       start_date = "2024-06-01 00:00:00",
+                                       degree = 1)
+
+      expect_equal(nrow(output), 1)
+      expect_equal(output$order_1, 20)
+    }
+  }
+)

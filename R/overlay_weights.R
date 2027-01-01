@@ -279,7 +279,11 @@ overlay_weights <- function(polygons, polygon_id_col, grid = era5_grid, secondar
 
   if(rast_xmax > 180 + rast_res) {
 
-    w_norm[, x := data.table::fifelse(x < 0 + rast_res / 2, x + 360, x)]
+    # Only shift cells west of the prime meridian. Cells centered on 0 (as in the
+    # native ERA5 grid) are at x = 0 in the climate data, not x = 360. The
+    # threshold sits between 0 and the closest possible center to its west in a
+    # grid that starts at 0 (-rast_res / 2), so it isn't affected by rounding.
+    w_norm[, x := data.table::fifelse(x < 0 - rast_res / 4, x + 360, x)]
 
   }
 
